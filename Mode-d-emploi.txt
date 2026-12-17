@@ -1,0 +1,65 @@
+Flemme de faire les courses
+Recherche dans Carrefour Drive Wasquehal
+
+Recettes
+
+Recherche un plat ou un ingrédient, ou combine les filtres par type, régime
+et durée. « Voir la recette » affiche les ingrédients et les étapes.
+Les quantités suivent le nombre de personnes choisi et la sélection alimente
+la liste de courses. Coche « Recettes cochées » pour retrouver tes choix.
+Les temps de cuisson sont indicatifs. Températures à cœur de référence
+pour le poulet et le poisson :
+https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures
+
+Catalogue hors ligne
+
+Ouvre flemme-de-faire-les-courses.html dans le navigateur, puis ouvre
+« Catalogue hors ligne ». La sélection préchargée contient 22 références
+avec une fiche source. Elle combine des fiches Carrefour.fr et des
+références d’Open Food Facts / Open Prices sous licence ODbL 1.0.
+https://prices.openfoodfacts.org/
+https://opendatacommons.org/licenses/odbl/1-0/
+
+La sélection préchargée ne constitue pas un relevé de Wasquehal.
+Si tu disposes d’un catalogue du Drive, sélectionne ton fichier JSON.
+Le fichier est lu sur l’ordinateur. Rouvre-le à chaque nouvelle ouverture
+de la page.
+La recherche accepte les noms, les rayons et les codes-barres.
+
+Format du fichier JSON
+
+{
+  "store": "carrefour-wasquehal",
+  "date": "2026-12-14",
+  "products": [
+    { "ean": "3560071516604", "name": "Pulpe de tomates au jus Simpl",
+      "format": "400 g", "category": "Épicerie", "price": null }
+  ]
+}
+
+Ce contenu illustre le format. La référence est une fiche Carrefour publique
+et l’exemple ne confirme aucune disponibilité à Wasquehal. Renseigne la date
+du relevé et importe les données obtenues pour ce Drive. Pour chaque produit,
+le code-barres et le nom sont obligatoires. Le prix en euros, le rayon et le
+format sont facultatifs. Les doublons sont regroupés par code-barres.
+
+Recherche en direct
+
+1. Extrais les fichiers du ZIP dans un même dossier.
+2. Ouvre un terminal dans ce dossier. Avec Node.js 20 ou plus récent, lance
+   node serveur-carrefour.cjs
+3. Ouvre http://127.0.0.1:8765 dans ton navigateur.
+4. Dans « Rechercher dans le Drive », saisis ta clé Scavio et un produit.
+   Tu peux créer une clé depuis https://dashboard.scavio.dev/.
+   La clé reste dans l’onglet et est transmise à Scavio pour les recherches.
+
+La première recherche localise le point de retrait. Les recherches suivantes
+et chaque changement de page utilisent le quota de ton compte Scavio.
+
+Les prix et disponibilités affichés correspondent à la réponse de Scavio au
+moment de la recherche. Confirme-les sur Carrefour avant de commander.
+
+Tu peux aussi ouvrir directement le fichier HTML pour utiliser les recettes,
+la liste de courses et les liens Carrefour. La recherche intégrée s’active
+uniquement sur la page du serveur local. Les listes sont propres à l’adresse
+utilisée dans le navigateur.

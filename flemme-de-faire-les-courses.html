@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f4ed">
+<title>Flemme de faire les courses</title>
+<style>
+  :root { color-scheme: light; --paper:#f5f4ed; --white:#fffefa; --ink:#24291b; --muted:#535a4b; --olive:#35472b; --line:#deded2; --accent:#ecf0dd; --focus:#826300; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); background:var(--paper); font:1rem/1.5 system-ui,sans-serif; }
+  header, main { width:min(1120px,100% - 36px); margin:auto; }
+  header { padding:clamp(35px,8vw,95px) 0 32px; border-bottom:1px solid var(--line); }
+  h1,h2,h3,p { margin:0; }
+  h1 { font:500 clamp(2.6rem,7vw,5.4rem)/.98 Georgia,serif; letter-spacing:-.055em; }
+  h2 { font:500 2rem/1.15 Georgia,serif; }
+  h3 { font-size:1rem; }
+  header p { margin-top:14px; color:var(--muted); }
+  main { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap:24px; align-items:start; padding:24px 0 55px; }
+  section { min-width:0; background:var(--white); border:1px solid var(--line); border-radius:20px; padding:clamp(15px,3vw,26px); }
+  .bar, .actions, .item-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .bar { justify-content:space-between; margin-bottom:18px; }
+  .actions { margin:12px 0; }
+  label { cursor:pointer; }
+  button, input, select { font:inherit; }
+  button, select, input:not([type=checkbox]) { border-radius:9px; border:1px solid #9fa592; min-height:42px; padding:7px 10px; color:inherit; background:#fff; max-width:100%; }
+  button { cursor:pointer; }
+  button:hover:not(:disabled) { background:var(--accent); color:var(--olive); }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+  .primary { color:white; background:var(--olive); border-color:var(--olive); }
+  input[type=checkbox] { width:19px; height:19px; accent-color:var(--olive); flex:none; margin:0; }
+  input[type=number] { width:72px; }
+  input[type=text] { min-width:0; flex:1 1 155px; }
+  .check { display:flex; align-items:center; gap:9px; min-height:34px; }
+  .recipe { padding:10px 12px; border:1px solid var(--line); border-radius:12px; margin:7px 0; }
+  .recipe:has(input:checked) { background:var(--accent); border-color:#aab699; }
+  .recipe label { font-weight:650; }
+  .recipe-meta { display:block; margin:0 0 4px 28px; }
+  .recipe details ul, .recipe details ol { padding-left:20px; margin:6px 0 12px; }
+  .recipe details li + li { margin-top:5px; }
+  .recipe-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+  .recipe-filters label { display:grid; gap:4px; min-width:0; }
+  .recipe-filters input { width:100%; }
+  .filter-search { grid-column:1 / -1; }
+  #recipe-count { margin-bottom:10px; }
+  details { margin:5px 0; padding-left:28px; }
+  summary { cursor:pointer; }
+  .sub { display:block; margin-top:8px; }
+  .sub select { display:block; }
+  .muted, small { color:var(--muted); }
+  .suggestion, .estimate { padding:12px; border-radius:12px; background:var(--accent); margin:14px 0; }
+  .suggestion button { margin-top:8px; }
+  .group { margin-top:17px; }
+  .line { display:flex; flex-wrap:wrap; gap:5px 12px; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .line strong { display:block; }
+  .bought strong { text-decoration:line-through; color:var(--muted); }
+  .quiet { background:transparent; border:0; text-decoration:underline; padding:3px 4px; min-height:34px; }
+  a { color:var(--olive); text-underline-offset:3px; }
+  .drive { border:1px solid var(--line); background:var(--paper); border-radius:12px; padding:12px; margin-bottom:16px; }
+  .drive p { margin:5px 0; }
+  .product-link { display:block; font-size:.875rem; margin-top:3px; }
+  #live-search, #local-search { padding-left:0; }
+  #live-results, #local-results { max-height:430px; overflow:auto; padding-right:4px; }
+  #live-key { width:100%; }
+  .divider { border-top:1px solid var(--line); padding-top:14px; margin-top:16px; }
+  .status { min-height:1.5em; }
+  textarea { width:100%; min-height:110px; font:inherit; }
+  [hidden] { display:none !important; }
+  @media(max-width:740px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Flemme de faire<br> les courses</h1>
+  <p>Choisis tes repas et prépare tes courses en quelques clics.</p>
+</header>
+<main>
+  <section aria-labelledby="meals-title">
+    <div class="bar">
+      <h2 id="meals-title">Tes repas</h2>
+      <label>Pour <input id="people" type="number" min="1" max="30" step="1" value="2"> personnes</label>
+    </div>
+    <div class="recipe-filters">
+      <label class="filter-search">Rechercher une recette ou un ingrédient
+        <input id="recipe-query" type="search" placeholder="Riz, tomates, gratin…">
+      </label>
+      <label>Type de plat
+        <select id="recipe-type">
+          <option value="">Tous les types</option>
+          <option>Entrée</option><option>Plat</option><option>Dessert</option><option>Petit-déjeuner</option>
+        </select>
+      </label>
+      <label>Régime
+        <select id="recipe-diet">
+          <option value="">Tous les régimes</option>
+          <option value="vegetarian">Végétarien</option>
+          <option value="vegan">Végétalien</option>
+        </select>
+      </label>
+      <label>Temps total
+        <select id="recipe-time">
+          <option value="">Toutes les durées</option>
+          <option value="15">15 min ou moins</option><option value="30">30 min ou moins</option>
+          <option value="45">45 min ou moins</option>
+        </select>
+      </label>
+      <label class="check" style="display:flex; align-self:end"><input id="recipe-selected" type="checkbox"> Recettes cochées</label>
+    </div>
+    <p id="recipe-count" class="muted" role="status" tabindex="-1"></p>
+    <div id="recipes"></div>
+    <div id="recipe-pages" class="actions" hidden>
+      <button id="recipe-prev" type="button">Recettes précédentes</button>
+      <span id="recipe-page"></span>
+      <button id="recipe-next" type="button">Recettes suivantes</button>
+    </div>
+    <div class="actions">
+      <button id="generate" class="primary" type="button">Voir ma liste</button>
+      <button id="surprise" type="button">Surprends-moi</button>
+    </div>
+    <div id="suggestion" class="suggestion" hidden></div>
+    <div class="divider">
+      <h3>Listes sauvegardées</h3>
+      <form class="actions" id="save-form">
+        <input id="save-name" type="text" maxlength="60" placeholder="Semaine express" aria-label="Nom de la liste" required>
+        <button type="submit">Sauvegarder</button>
+      </form>
+      <div id="saved-lists"></div>
+    </div>
+  </section>
+  <section aria-labelledby="shopping-title">
+    <div class="bar">
+      <h2 id="shopping-title" tabindex="-1">Ta liste de courses</h2>
+      <button id="copy" type="button" class="primary" disabled>Copier la liste</button>
+    </div>
+    <div class="drive">
+      <h3>Carrefour Drive Wasquehal</h3>
+      <p class="muted">Avenue du Grand Cottignies, 59290 Wasquehal</p>
+      <p><a href="https://www.carrefour.fr/magasin/wasquehal/drive" target="_blank" rel="noopener noreferrer">Ouvrir et choisir ce Drive ↗</a></p>
+      <p><small>Sélection de fiches Carrefour vérifiée le 14 décembre 2026. Vérifie les prix et les disponibilités en choisissant ce Drive sur Carrefour.fr.</small></p>
+      <details id="local-search">
+        <summary>Catalogue hors ligne</summary>
+        <p><small>Recherche dans la sélection fournie ou ouvre ton propre fichier JSON. Les produits de la sélection sont consultables sans connexion.</small></p>
+        <label for="catalogue-file">Fichier du catalogue</label>
+        <input id="catalogue-file" type="file" accept=".json,application/json">
+        <p id="local-status" role="status">Aucun catalogue importé.</p>
+        <div id="local-panel" hidden>
+          <label for="local-query">Rechercher un produit ou un code-barres</label>
+          <input id="local-query" type="search" maxlength="200" placeholder="Tomates, café, savon…">
+          <p id="local-count" role="status"></p>
+          <div id="local-results"></div>
+          <div class="actions">
+            <button id="local-prev" type="button" disabled>Page précédente</button>
+            <button id="local-next" type="button" disabled>Page suivante</button>
+          </div>
+        </div>
+      </details>
+      <details id="live-search">
+        <summary>Rechercher dans le Drive</summary>
+        <p id="live-offline">Pour activer la recherche, lance le serveur local inclus avec cette page.</p>
+        <div id="live-panel" hidden>
+          <label for="live-key">Clé API Scavio</label>
+          <input id="live-key" type="password" maxlength="253" autocomplete="off" spellcheck="false">
+          <p><small>La clé sert à interroger Scavio et reste en mémoire dans cet onglet. <a href="https://dashboard.scavio.dev/" target="_blank" rel="noopener noreferrer">Obtenir une clé ↗</a></small></p>
+          <form id="live-form" class="actions">
+            <input id="live-query" type="text" maxlength="200" placeholder="Tomates, café, savon…" aria-label="Produit du Drive à rechercher" required>
+            <button id="live-submit" class="primary" type="submit">Rechercher dans le Drive</button>
+          </form>
+          <p id="live-status" role="status"></p>
+          <div id="live-results"></div>
+          <button id="live-next" type="button" hidden>Page suivante</button>
+        </div>
+      </details>
+      <form class="actions" action="https://www.carrefour.fr/s" method="get" target="_blank" rel="noopener noreferrer">
+        <input name="q" type="text" maxlength="80" placeholder="Rechercher sur Carrefour.fr" aria-label="Produit à rechercher sur Carrefour.fr" required>
+        <button type="submit">Rechercher ↗</button>
+      </form>
+    </div>
+    <form class="actions" id="extra-form">
+      <input id="extra" type="text" maxlength="80" placeholder="Café, savon…" aria-label="Article à ajouter" required>
+      <button type="submit">Ajouter</button>
+    </form>
+    <div class="actions">
+      <label class="check"><input id="aisles" type="checkbox" checked> Tri par rayon</label>
+      <label class="check"><input id="shopping" type="checkbox"> Mode courses</label>
+      <label class="check"><input id="split" type="checkbox"> À deux</label>
+    </div>
+    <div id="items"></div>
+    <div id="owned" hidden></div>
+    <div id="estimate" class="estimate" hidden></div>
+    <div id="split-actions" class="actions" hidden>
+      <button id="copy-one" type="button">Copier la part 1</button>
+      <button id="copy-two" type="button">Copier la part 2</button>
+    </div>
+    <div id="manual-copy" hidden>
+      <label for="copy-text">Texte à copier</label>
+      <textarea id="copy-text" readonly></textarea>
+    </div>
+    <p id="status" class="status muted" role="status"></p>
+  </section>
+</main>
+<script>
+  // Quantité d'un paquet standard et prix indicatif en euros.
+  const ingredients = {
+    pasta: { name: 'Pâtes', aisle: 'Épicerie', unit: 'g', pack: 500, price: 1.35 },
+    tomato: { name: 'Tomates concassées', aisle: 'Épicerie', unit: 'g', pack: 400, price: 1.10 },
+    dough: { name: 'Pâte à pizza', aisle: 'Frais', unit: '', pack: 1, price: 1.85 },
+    mozzarella: { name: 'Mozzarella', aisle: 'Frais', unit: 'g', pack: 125, price: 1.45 },
+    emmental: { name: 'Emmental râpé', aisle: 'Frais', unit: 'g', pack: 200, price: 2.45 },
+    rice: { name: 'Riz', aisle: 'Épicerie', unit: 'g', pack: 500, price: 1.80 },
+    chickpea: { name: 'Pois chiches égouttés', aisle: 'Épicerie', unit: 'g', pack: 240, price: 1.25 },
+    coconut: { name: 'Lait de coco', aisle: 'Épicerie', unit: 'ml', pack: 400, price: 1.60 },
+    cream: { name: 'Crème liquide', aisle: 'Frais', unit: 'ml', pack: 200, price: 1.15 },
+    eggs: { name: 'Œufs', aisle: 'Œufs', unit: '', pack: 6, price: 2.35 },
+    mushrooms: { name: 'Champignons', aisle: 'Fruits et légumes', unit: 'g', pack: 250, price: 1.95 },
+    carrot: { name: 'Carottes', aisle: 'Fruits et légumes', unit: 'g', pack: 500, price: 1.15 },
+    onion: { name: 'Oignons', aisle: 'Fruits et légumes', unit: '', pack: 1, price: .32 },
+    garlic: { name: 'Gousses d’ail', aisle: 'Fruits et légumes', unit: '', pack: 8, price: .85 },
+    oil: { name: 'Huile d’olive', aisle: 'Épicerie', unit: 'ml', pack: 500, price: 5.90 },
+    potato: { name: 'Pommes de terre', aisle: 'Fruits et légumes', unit: 'g', pack: 1000, price: 2.30 },
+    courgette: { name: 'Courgettes', aisle: 'Fruits et légumes', unit: 'g', pack: 500, price: 2.10 },
+    pepper: { name: 'Poivrons', aisle: 'Fruits et légumes', unit: '', pack: 1, price: 1.05 },
+    cucumber: { name: 'Concombre', aisle: 'Fruits et légumes', unit: '', pack: 1, price: 1.20 },
+    apple: { name: 'Pommes', aisle: 'Fruits et légumes', unit: '', pack: 1, price: .60 },
+    banana: { name: 'Bananes', aisle: 'Fruits et légumes', unit: '', pack: 1, price: .40 },
+    lemon: { name: 'Citrons', aisle: 'Fruits et légumes', unit: '', pack: 1, price: .55 },
+    freshTomato: { name: 'Tomates fraîches', aisle: 'Fruits et légumes', unit: 'g', pack: 500, price: 2.30 },
+    spinach: { name: 'Pousses d’épinards', aisle: 'Fruits et légumes', unit: 'g', pack: 200, price: 2.35 },
+    lentils: { name: 'Lentilles vertes sèches', aisle: 'Épicerie', unit: 'g', pack: 500, price: 2.10 },
+    redBeans: { name: 'Haricots rouges égouttés', aisle: 'Épicerie', unit: 'g', pack: 250, price: 1.15 },
+    couscous: { name: 'Semoule de couscous', aisle: 'Épicerie', unit: 'g', pack: 500, price: 1.65 },
+    flour: { name: 'Farine de blé', aisle: 'Épicerie', unit: 'g', pack: 1000, price: 1.25 },
+    sugar: { name: 'Sucre', aisle: 'Épicerie', unit: 'g', pack: 1000, price: 1.70 },
+    oats: { name: 'Flocons d’avoine', aisle: 'Épicerie', unit: 'g', pack: 500, price: 1.95 },
+    chocolate: { name: 'Chocolat noir', aisle: 'Épicerie', unit: 'g', pack: 200, price: 2.50 },
+    bread: { name: 'Tranches de pain de mie', aisle: 'Boulangerie', unit: '', pack: 16, price: 1.90 },
+    wraps: { name: 'Tortillas de blé', aisle: 'Épicerie', unit: '', pack: 6, price: 2.10 },
+    milk: { name: 'Lait', aisle: 'Frais', unit: 'ml', pack: 1000, price: 1.20 },
+    soyMilk: { name: 'Boisson au soja nature', aisle: 'Épicerie', unit: 'ml', pack: 1000, price: 1.90 },
+    butter: { name: 'Beurre', aisle: 'Frais', unit: 'g', pack: 250, price: 2.60 },
+    yogurt: { name: 'Yaourt nature', aisle: 'Frais', unit: 'g', pack: 500, price: 1.75 },
+    feta: { name: 'Feta', aisle: 'Frais', unit: 'g', pack: 200, price: 2.90 },
+    chicken: { name: 'Filets de poulet', aisle: 'Boucherie', unit: 'g', pack: 300, price: 4.80 },
+    cookedChicken: { name: 'Poulet cuit émincé', aisle: 'Frais', unit: 'g', pack: 150, price: 2.95 },
+    ham: { name: 'Tranches de jambon cuit', aisle: 'Frais', unit: '', pack: 4, price: 2.55 },
+    tuna: { name: 'Thon au naturel égoutté', aisle: 'Épicerie', unit: 'g', pack: 140, price: 2.20 },
+    salmon: { name: 'Filets de saumon', aisle: 'Poissonnerie', unit: 'g', pack: 250, price: 6.50 },
+    mustard: { name: 'Moutarde', aisle: 'Épicerie', unit: 'g', pack: 200, price: 1.45 },
+    curry: { name: 'Curry en poudre', aisle: 'Épicerie', unit: 'g', pack: 45, price: 2.10 },
+    cumin: { name: 'Cumin moulu', aisle: 'Épicerie', unit: 'g', pack: 40, price: 2.00 },
+    bakingPowder: { name: 'Levure chimique', aisle: 'Épicerie', unit: 'g', pack: 55, price: 1.10 },
+    tahini: { name: 'Purée de sésame (tahini)', aisle: 'Épicerie', unit: 'g', pack: 180, price: 3.80 }
+  };
+  // Fiches Carrefour nationales. Les prix et stocks dépendent du Drive sélectionné sur le site.
+  const carrefourProducts = {
+    pasta: ['Penne rigate Carrefour Classic’, 500 g', 'pates-penne-rigate-carrefour-classic-3560070555390'],
+    tomato: ['Pulpe de tomates au jus Simpl, 400 g', 'pulpe-de-tomates-au-jus-simpl-3560071516604'],
+    dough: ['Pâte à pizza fine et ronde Carrefour Classic’, 260 g', 'pate-a-pizza-fine-et-ronde-carrefour-classic-3245412801013'],
+    mozzarella: ['Mozzarella Carrefour Classic’, 125 g', 'mozzarella-carrefour-classic-3560070060252'],
+    emmental: ['Emmental râpé Carrefour, 200 g', 'emmental-rape-au-lait-de-montagne-carrefour-3560071598648'],
+    rice: ['Riz complet Carrefour Classic’, 500 g', 'riz-complet-carrefour-classic-3560070510771'],
+    coconut: ['Lait de coco Carrefour Sensation, 400 ml', 'lait-de-coco-carrefour-sensation-3560070869886'],
+    mushrooms: ['Champignons blancs Petit Prix, 250 g', 'champignons-blancs-petit-prix-3276550345633'],
+    carrot: ['Carottes Planète Végétal, 500 g', 'carottes-planete-vegetal-3523680244535']
+  };
+  // Références individuelles vérifiées. Aucune disponibilité locale ni aucun prix ne sont présumés.
+  const otherProducts = [
+    ['0000080042556', 'Pulpe de tomates concassées Mutti', '400 g', 'Épicerie salée', 'pulpe-de-tomate-concassees-fines-polpa-mutti-0000080042556'],
+    ['8005110170300', 'Pulpe de tomates concassées fines Mutti', '3 × 400 g', 'Épicerie salée', 'pulpe-de-tomate-concassees-fines-polpa-mutti-8005110170300'],
+    ['3523680441958', 'Champignons de Paris blancs Carrefour Filière Qualité', '400 g', 'Fruits et légumes', 'champignons-blanc-de-paris-agroecologie-filiere-qualite-carrefour-3523680441958'],
+    ['3000000041185', 'Oignons jaunes', '400 g', 'Fruits et légumes', 'oignon-jaune-3000000041185']
+  ];
+  // Données issues d’Open Food Facts / Open Prices sous licence ODbL 1.0.
+  const openProducts = [
+    ['3560070209071', 'Mascarpone Carrefour Classic’', '250 g', 'Produits laitiers'],
+    ['3278692111169', 'Yaourt au lait entier saveur vanille Malo', '500 g', 'Produits laitiers'],
+    ['3572731303745', 'Lait en poudre Actigest 1er âge Modilac', '800 g', 'Bébé'],
+    ['3302740003868', 'Couscous à la marocaine Fleury Michon', '450 g', 'Plats préparés'],
+    ['8712566432127', 'Bouillon légumes Knorr', '109 g', 'Épicerie salée'],
+    ['3168930008217', 'Cacahuètes grillées et salées Bénénuts', '410 g', 'Apéritif'],
+    ['3267110001007', 'Purée de cacahuètes Perl’Amande', '630 g', 'Épicerie sucrée'],
+    ['3017620422003', 'Pâte à tartiner Nutella Ferrero', '400 g', 'Épicerie sucrée'],
+    ['5449000310873', 'Coca-Cola vanille x6', '', 'Boissons']
+  ];
+  // Les quantités de départ sont prévues pour deux personnes.
+  const recipes = [
+    { id: 'pasta', name: 'Pâtes à la sauce tomate', type: 'Plat', diet: 'vegan', time: 20,
+      items: { pasta: 200, tomato: 200, onion: 1, oil: 15 },
+      steps: ['Fais cuire les pâtes selon le paquet. Garde un peu d’eau de cuisson avant de les égoutter.', 'Émince l’oignon et fais-le revenir dans l’huile. Ajoute les tomates et laisse mijoter 10 minutes.', 'Mélange avec les pâtes. Ajoute un peu d’eau de cuisson si la sauce est trop épaisse.'] },
+    { id: 'pizza', name: 'Pizza maison', type: 'Plat', diet: 'vegetarian', time: 25,
+      items: { dough: 1, tomato: 200, mozzarella: 125 }, options: { mozzarella: 'emmental' },
+      steps: ['Préchauffe le four à 220 °C et déroule la pâte sur une plaque.', 'Égoutte l’excès de jus des tomates et étale la pulpe. Répartis le fromage.', 'Enfourne 12 à 15 minutes, jusqu’à ce que les bords soient dorés.'] },
+    { id: 'curry', name: 'Curry de pois chiches', type: 'Plat', diet: 'vegan', time: 30,
+      items: { rice: 150, chickpea: 240, coconut: 200, carrot: 200, curry: 5, oil: 15 }, options: { coconut: 'cream' },
+      steps: ['Lance la cuisson du riz. Coupe les carottes en petits dés et fais-les revenir dans l’huile avec le curry.', 'Ajoute les pois chiches rincés et le lait de coco ou la crème choisie. Laisse mijoter 12 à 15 minutes en remuant.', 'Vérifie que les carottes sont tendres et sers sur le riz.'] },
+    { id: 'omelette', name: 'Omelette aux champignons', type: 'Plat', diet: 'vegetarian', time: 15,
+      items: { eggs: 4, mushrooms: 150, emmental: 50, butter: 10 },
+      steps: ['Émince les champignons et fais-les dorer dans la moitié du beurre.', 'Bats les œufs avec le fromage. Verse-les dans la poêle avec le beurre restant.', 'Laisse prendre à feu moyen, replie l’omelette et sers.'] },
+    { id: 'rice', name: 'Riz sauté aux légumes', type: 'Plat', diet: 'vegetarian', time: 30,
+      items: { rice: 180, eggs: 2, mushrooms: 100, carrot: 200, onion: 1, oil: 15 },
+      steps: ['Fais cuire le riz et égoutte-le. Coupe les légumes en petits dés ou en lamelles.', 'Fais revenir les légumes dans l’huile jusqu’à ce que les carottes soient tendres. Pousse-les sur un côté de la poêle.', 'Brouille les œufs dans l’espace libre, puis ajoute le riz et fais sauter le tout 2 à 3 minutes.'] },
+    { id: 'lentil-soup', name: 'Soupe de lentilles et carottes', type: 'Entrée', diet: 'vegan', time: 40,
+      items: { lentils: 120, carrot: 200, onion: 1, oil: 15, cumin: 3 },
+      steps: ['Émince l’oignon et coupe les carottes en dés. Fais-les revenir dans l’huile avec le cumin.', 'Ajoute les lentilles rincées et couvre généreusement d’eau. Laisse frémir jusqu’à ce que les lentilles soient tendres.', 'Mixe tout ou partie de la soupe selon la texture que tu veux.'] },
+    { id: 'cucumber-salad', name: 'Salade de concombre et yaourt', type: 'Entrée', diet: 'vegetarian', time: 10,
+      items: { cucumber: 1, yogurt: 120, lemon: 0.5, garlic: 1 },
+      steps: ['Coupe le concombre en demi-rondelles fines.', 'Mélange le yaourt avec le jus du citron et l’ail finement râpé.', 'Enrobe le concombre de sauce et sers frais.'] },
+    { id: 'chickpea-salad', name: 'Salade de pois chiches au citron', type: 'Entrée', diet: 'vegan', time: 15,
+      items: { chickpea: 240, cucumber: 0.5, freshTomato: 200, lemon: 0.5, oil: 20, cumin: 2 },
+      steps: ['Rince et égoutte les pois chiches. Coupe le concombre et les tomates en dés.', 'Fouette le jus de citron avec l’huile et le cumin.', 'Mélange le tout et laisse reposer quelques minutes avant de servir.'] },
+    { id: 'bruschetta', name: 'Tartines de tomates à l’ail', type: 'Entrée', diet: 'vegan', time: 15,
+      items: { bread: 4, freshTomato: 250, garlic: 1, oil: 20 },
+      steps: ['Coupe les tomates en dés et mélange-les avec l’huile.', 'Fais griller le pain puis frotte une face avec l’ail coupé.', 'Répartis les tomates sur les tartines juste avant de servir.'] },
+    { id: 'gazpacho', name: 'Gaspacho tomate et concombre', type: 'Entrée', diet: 'vegan', time: 15,
+      items: { freshTomato: 400, cucumber: 0.5, garlic: 1, oil: 15, lemon: 0.5 },
+      steps: ['Coupe les tomates et le concombre. Épluche l’ail.', 'Mixe les légumes avec le jus de citron et l’huile. Ajoute un petit peu d’eau froide si nécessaire.', 'Sers bien frais, avec quelques dés de concombre réservés.'] },
+    { id: 'hummus', name: 'Houmous au citron et au sésame', type: 'Entrée', diet: 'vegan', time: 10,
+      items: { chickpea: 240, tahini: 25, lemon: 0.5, oil: 15, garlic: 1 },
+      steps: ['Égoutte les pois chiches. Mixe-les avec le tahini, le citron et l’ail.', 'Ajoute un peu d’eau froide, cuillère par cuillère, jusqu’à obtenir une crème.', 'Sers avec l’huile versée sur le dessus.'] },
+    { id: 'tomato-feta', name: 'Salade de tomates et feta', type: 'Entrée', diet: 'vegetarian', time: 10,
+      items: { freshTomato: 300, feta: 100, cucumber: 0.5, oil: 15, lemon: 0.5 },
+      steps: ['Coupe les tomates et le concombre. Émiette la feta.', 'Fouette l’huile avec le jus du citron.', 'Mélange les légumes avec la sauce puis ajoute la feta.'] },
+    { id: 'spinach-pasta', name: 'Pâtes crémeuses aux épinards', type: 'Plat', diet: 'vegetarian', time: 20,
+      items: { pasta: 200, spinach: 150, cream: 120, garlic: 1, oil: 10 },
+      steps: ['Fais cuire les pâtes et garde un peu d’eau de cuisson.', 'Fais revenir l’ail dans l’huile. Ajoute les épinards, puis la crème lorsqu’ils ont réduit.', 'Mélange avec les pâtes et détends la sauce avec un peu d’eau de cuisson.'] },
+    { id: 'tuna-pasta', name: 'Pâtes au thon et à la tomate', type: 'Plat', diet: 'omnivore', time: 25,
+      items: { pasta: 200, tuna: 140, tomato: 200, onion: 1, oil: 15 },
+      steps: ['Fais cuire les pâtes. Émince l’oignon et fais-le revenir dans l’huile.', 'Ajoute les tomates et laisse mijoter 10 minutes. Émiette le thon dans la sauce pour le réchauffer.', 'Mélange avec les pâtes égouttées.'] },
+    { id: 'chili', name: 'Chili végétal aux haricots rouges', type: 'Plat', diet: 'vegan', time: 30,
+      items: { redBeans: 250, tomato: 400, pepper: 1, onion: 1, cumin: 4, oil: 15, rice: 150 },
+      steps: ['Lance la cuisson du riz. Fais revenir l’oignon et le poivron en dés dans l’huile avec le cumin.', 'Ajoute les tomates et les haricots égouttés, puis laisse mijoter environ 15 minutes.', 'Sers le chili sur le riz.'] },
+    { id: 'shakshuka', name: 'Œufs à la tomate et au poivron', type: 'Plat', diet: 'vegetarian', time: 30,
+      items: { eggs: 4, tomato: 400, pepper: 1, onion: 1, oil: 15, cumin: 3 },
+      steps: ['Fais revenir l’oignon et le poivron en dés dans l’huile. Ajoute le cumin et les tomates.', 'Laisse réduire 12 à 15 minutes. Creuse des puits dans la sauce et casse un œuf dans chacun.', 'Couvre et poursuis la cuisson à feu doux jusqu’à ce que les blancs soient pris.'] },
+    { id: 'couscous-bowl', name: 'Semoule aux légumes et pois chiches', type: 'Plat', diet: 'vegan', time: 25,
+      items: { couscous: 160, chickpea: 240, courgette: 200, carrot: 150, lemon: 0.5, oil: 15, cumin: 3 },
+      steps: ['Coupe les légumes en petits dés. Fais revenir les carottes dans l’huile, puis ajoute la courgette, le cumin et les pois chiches.', 'Prépare la semoule avec de l’eau chaude selon le paquet et égraine-la.', 'Mélange la semoule avec les légumes et arrose de citron.'] },
+    { id: 'potato-gratin', name: 'Gratin de pommes de terre', type: 'Plat', diet: 'vegetarian', time: 60,
+      items: { potato: 500, cream: 200, milk: 120, garlic: 1, emmental: 70, butter: 10 },
+      steps: ['Préchauffe le four à 180 °C. Coupe les pommes de terre en fines rondelles et dispose-les dans un plat beurré.', 'Mélange le lait, la crème et l’ail râpé. Verse sur les pommes de terre et couvre de fromage.', 'Enfourne 45 à 50 minutes, jusqu’à ce qu’un couteau traverse facilement les pommes de terre.'] },
+    { id: 'zucchini-feta', name: 'Courgettes rôties à la feta', type: 'Plat', diet: 'vegetarian', time: 35,
+      items: { courgette: 450, feta: 150, chickpea: 240, oil: 20, lemon: 0.5 },
+      steps: ['Préchauffe le four à 210 °C. Coupe les courgettes en demi-rondelles et mélange-les avec l’huile et les pois chiches.', 'Enfourne environ 25 minutes. Ajoute la feta émiettée pendant les 5 dernières minutes.', 'Arrose de citron juste avant de servir.'] },
+    { id: 'fritters', name: 'Galettes de courgettes', type: 'Plat', diet: 'vegetarian', time: 30,
+      items: { courgette: 300, eggs: 2, flour: 70, emmental: 50, oil: 20, yogurt: 120 },
+      steps: ['Râpe les courgettes puis presse-les dans un torchon propre pour retirer l’eau.', 'Mélange avec les œufs, la farine et le fromage. Forme de petites galettes dans une poêle huilée.', 'Fais dorer 3 à 4 minutes par face et sers avec le yaourt.'] },
+    { id: 'lentil-bowl', name: 'Salade de lentilles, carottes et feta', type: 'Plat', diet: 'vegetarian', time: 35,
+      items: { lentils: 160, carrot: 150, feta: 120, mustard: 10, lemon: 0.5, oil: 20 },
+      steps: ['Fais cuire les lentilles dans l’eau selon le paquet, puis égoutte-les.', 'Râpe les carottes et émiette la feta. Mélange la moutarde, le citron et l’huile.', 'Ajoute les lentilles tièdes et mélange avec la sauce.'] },
+    { id: 'chicken-curry', name: 'Poulet au curry et riz', type: 'Plat', diet: 'omnivore', time: 30,
+      items: { chicken: 300, rice: 150, coconut: 200, onion: 1, curry: 5, oil: 15 },
+      steps: ['Fais cuire le riz. Émince l’oignon et coupe le poulet en morceaux réguliers.', 'Fais revenir l’oignon avec l’huile et le curry. Ajoute le poulet et fais dorer les morceaux.', 'Verse le lait de coco et laisse mijoter jusqu’à ce que le centre du poulet atteigne 74 °C. Sers avec le riz.'] },
+    { id: 'chicken-wrap', name: 'Wraps au poulet et au concombre', type: 'Plat', diet: 'omnivore', time: 15,
+      items: { wraps: 4, cookedChicken: 150, cucumber: 0.5, yogurt: 100, lemon: 0.5 },
+      steps: ['Coupe le concombre en bâtonnets et mélange le yaourt avec le citron.', 'Réchauffe brièvement les tortillas à la poêle pour les assouplir.', 'Garnis de poulet cuit, de concombre et de sauce. Replie les côtés puis roule.'] },
+    { id: 'bean-wrap', name: 'Wraps de haricots rouges et poivrons', type: 'Plat', diet: 'vegan', time: 20,
+      items: { wraps: 4, redBeans: 250, pepper: 1, tomato: 100, cumin: 3, oil: 15 },
+      steps: ['Émince le poivron et fais-le revenir dans l’huile avec le cumin.', 'Ajoute les haricots rincés et les tomates. Laisse réduire quelques minutes et écrase légèrement.', 'Réchauffe, garnis et roule les tortillas.'] },
+    { id: 'croque', name: 'Croque-monsieur à la poêle', type: 'Plat', diet: 'omnivore', time: 15,
+      items: { bread: 4, ham: 2, emmental: 80, butter: 15 },
+      steps: ['Garnis le pain de jambon et de fromage. Beurre légèrement les faces extérieures.', 'Fais dorer à feu moyen dans une poêle, environ 3 minutes par face.', 'Si besoin, couvre brièvement pour que le fromage fonde.'] },
+    { id: 'salmon', name: 'Saumon au four, citron et pommes de terre', type: 'Plat', diet: 'omnivore', time: 45,
+      items: { salmon: 250, potato: 400, lemon: 1, oil: 20 },
+      steps: ['Préchauffe le four à 210 °C. Coupe les pommes de terre en petits quartiers, enrobe-les d’huile et enfourne environ 25 minutes.', 'Ajoute le saumon et quelques rondelles de citron sur la plaque.', 'Poursuis 10 à 15 minutes, jusqu’à ce que le saumon atteigne 63 °C à cœur et que les pommes de terre soient tendres.'] },
+    { id: 'tuna-potato', name: 'Salade de pommes de terre au thon', type: 'Plat', diet: 'omnivore', time: 30,
+      items: { potato: 450, tuna: 140, cucumber: 0.5, mustard: 10, lemon: 0.5, oil: 20 },
+      steps: ['Fais cuire les pommes de terre en morceaux dans l’eau jusqu’à ce qu’elles soient tendres. Égoutte-les.', 'Coupe le concombre. Mélange l’huile, le citron et la moutarde.', 'Ajoute le thon émietté aux pommes de terre et au concombre, puis mélange avec la sauce.'] },
+    { id: 'porridge', name: 'Porridge banane et chocolat', type: 'Petit-déjeuner', diet: 'vegan', time: 10,
+      items: { oats: 90, soyMilk: 400, banana: 2, chocolate: 30 },
+      steps: ['Fais frémir les flocons et la boisson au soja 5 à 7 minutes, en remuant.', 'Écrase une partie des bananes dans le porridge. Coupe le reste en rondelles.', 'Répartis dans les bols et ajoute les rondelles et le chocolat haché.'] },
+    { id: 'french-toast', name: 'Pain perdu aux pommes', type: 'Petit-déjeuner', diet: 'vegetarian', time: 20,
+      items: { bread: 4, eggs: 2, milk: 120, apple: 1, butter: 20, sugar: 15 },
+      steps: ['Coupe la pomme en lamelles et fais-la dorer dans une partie du beurre.', 'Bats les œufs avec le lait et le sucre. Trempe le pain dans ce mélange.', 'Fais dorer les tranches dans le reste du beurre et sers avec les pommes.'] },
+    { id: 'yogurt-bowl', name: 'Bol de yaourt, pomme et avoine', type: 'Petit-déjeuner', diet: 'vegetarian', time: 10,
+      items: { yogurt: 350, apple: 1, oats: 50, chocolate: 20 },
+      steps: ['Fais dorer à sec les flocons d’avoine quelques minutes ou garde-les nature.', 'Coupe la pomme en dés et hache le chocolat.', 'Répartis le yaourt dans les bols et ajoute la garniture.'] },
+    { id: 'pancakes', name: 'Pancakes à la banane', type: 'Petit-déjeuner', diet: 'vegetarian', time: 25,
+      items: { banana: 1, eggs: 1, flour: 130, milk: 120, bakingPowder: 5, oil: 10 },
+      steps: ['Écrase la banane et mélange avec l’œuf et le lait.', 'Ajoute la farine et la levure. Mélange juste assez pour obtenir une pâte homogène.', 'Verse de petits tas dans une poêle huilée. Retourne-les lorsque des bulles se forment.'] },
+    { id: 'crumble', name: 'Crumble pomme et avoine', type: 'Dessert', diet: 'vegetarian', time: 40,
+      items: { apple: 3, flour: 45, oats: 40, butter: 55, sugar: 45 },
+      steps: ['Préchauffe le four à 190 °C. Coupe les pommes en dés et dispose-les dans un petit plat.', 'Sable le beurre froid avec la farine, l’avoine et le sucre. Répartis sur les pommes.', 'Enfourne 25 à 30 minutes, jusqu’à ce que la surface soit dorée.'] },
+    { id: 'chocolate-cake', name: 'Petits fondants au chocolat', type: 'Dessert', diet: 'vegetarian', time: 25,
+      items: { chocolate: 75, butter: 55, sugar: 45, eggs: 2, flour: 25 },
+      steps: ['Préchauffe le four à 185 °C. Fais fondre le chocolat avec le beurre et laisse tiédir.', 'Fouette les œufs et le sucre, puis incorpore le chocolat et la farine.', 'Verse dans deux ramequins adaptés au four et cuis 12 à 14 minutes, jusqu’à ce que les bords soient pris.'] },
+    { id: 'compote', name: 'Compote pomme et banane', type: 'Dessert', diet: 'vegan', time: 25,
+      items: { apple: 3, banana: 1, lemon: 0.5 },
+      steps: ['Épluche et coupe les pommes et la banane.', 'Mets les pommes dans une casserole avec un fond d’eau et le jus de citron. Couvre et cuis à feu doux.', 'Quand les pommes sont presque tendres, ajoute la banane pour les 5 dernières minutes. Écrase ou mixe.'] },
+    { id: 'crepes', name: 'Crêpes au chocolat fondu', type: 'Dessert', diet: 'vegetarian', time: 35,
+      items: { flour: 125, eggs: 2, milk: 300, oil: 10, chocolate: 50 },
+      steps: ['Fouette les œufs avec la farine, puis ajoute le lait progressivement pour éviter les grumeaux.', 'Fais cuire de fines crêpes dans une poêle légèrement huilée, en les retournant quand les bords se décollent.', 'Fais fondre le chocolat et répartis-le sur les crêpes avant de les plier.'] },
+    { id: 'overnight-oats', name: 'Flocons d’avoine au chocolat à préparer la veille', type: 'Petit-déjeuner', diet: 'vegan', time: 10, rest: 'Une nuit au réfrigérateur',
+      items: { oats: 100, soyMilk: 300, banana: 1, chocolate: 25 },
+      steps: ['Écrase la banane et mélange-la avec les flocons et la boisson au soja.', 'Répartis dans deux bols couverts et laisse au réfrigérateur une nuit.', 'Le matin, remue et ajoute le chocolat haché.'] }
+  ];
+  const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+  const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+  const storageKey = 'flemme-courses-listes-v1';
+  const byId = id => document.getElementById(id);
+  const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr-FR');
+  const escape = value => String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const newState = () => ({
+    selected: [], people: 2, substitutes: {}, extras: [], driveItems: [], owned: [], bought: [],
+    aisles: true, shopping: false, split: false
+  });
+  let state = newState();
+  const recipePageSize = 8;
+  let recipePage = 0;
+  let saved = readSavedLists();
+  let activeRows = [];
+  let shares = [[], []];
+
+  function readSavedLists() {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function announce(message) {
+    byId('status').textContent = message;
+  }
+
+  function recipeIngredients(recipe) {
+    return Object.entries(recipe.items).map(([id, quantity]) => [
+      state.substitutes[recipe.id]?.[id] || id, quantity * state.people / 2
+    ]);
+  }
+
+  function currentDiet(recipe) {
+    if (recipe.id === 'curry' && state.substitutes.curry?.coconut === 'cream') return 'vegetarian';
+    return recipe.diet;
+  }
+
+  function matchesDiet(recipe) {
+    const diet = byId('recipe-diet').value;
+    return !diet || diet === currentDiet(recipe) || (diet === 'vegetarian' && currentDiet(recipe) === 'vegan');
+  }
+
+  function matchingRecipes() {
+    const terms = normalize(byId('recipe-query').value).trim().split(/\s+/).filter(Boolean);
+    const type = byId('recipe-type').value;
+    const maxTime = Number(byId('recipe-time').value);
+    const onlySelected = byId('recipe-selected').checked;
+    return recipes.filter(recipe => {
+      if (type && type !== recipe.type || maxTime && (recipe.time > maxTime || recipe.rest) ||
+          onlySelected && !state.selected.includes(recipe.id) || !matchesDiet(recipe)) return false;
+      const ingredientsUsed = recipeIngredients(recipe).map(([id]) => ingredients[id].name);
+      const text = normalize([recipe.name, ...ingredientsUsed].join(' '));
+      return terms.every(term => text.includes(term));
+    });
+  }
+
+  function collectRows() {
+    const totals = new Map();
+    for (const recipe of recipes.filter(recipe => state.selected.includes(recipe.id))) {
+      for (const [id, quantity] of recipeIngredients(recipe)) {
+        totals.set(id, (totals.get(id) || 0) + quantity);
+      }
+    }
+    const rows = [...totals].map(([id, quantity]) => {
+      const { name, aisle, unit, pack, price } = ingredients[id];
+      return { id, quantity, name, aisle, unit, pack, price, count: Math.ceil(quantity / pack) };
+    });
+    for (const name of state.extras) {
+      rows.push({ id: 'extra:' + name.toLocaleLowerCase('fr-FR'), name, aisle: 'Autres', extra: true });
+    }
+    for (const product of state.driveItems || []) {
+      rows.push({ ...product, id: 'drive:' + product.ean, aisle: product.category, extra: true, count: 1 });
+    }
+    return rows;
+  }
+
+  function describeAmount(quantity, unit) {
+    return [number.format(quantity), unit].filter(Boolean).join(' ');
+  }
+
+  function purchase(row) {
+    if (row.extra) return '';
+    if (row.pack === 1 && row.unit === '') return number.format(row.count) + ' à l’unité';
+    const label = row.unit ? describeAmount(row.pack, row.unit) : number.format(row.pack) + ' pièces';
+    return number.format(row.count) + ' × ' + label;
+  }
+
+  function carrefourLink(row) {
+    const product = carrefourProducts[row.id];
+    if (product) {
+      return { label: product[0], url: 'https://www.carrefour.fr/p/' + product[1] };
+    }
+    return {
+      label: 'Chercher sur Carrefour.fr',
+      url: 'https://www.carrefour.fr/s?' + new URLSearchParams({ q: row.ean || row.name })
+    };
+  }
+
+  function starterCatalogue() {
+    const recipeProducts = Object.entries(carrefourProducts).map(([id, [label, slug]]) => {
+      const separator = label.lastIndexOf(', ');
+      return [slug.split('-').at(-1), label.slice(0, separator), label.slice(separator + 2), ingredients[id].aisle, slug];
+    });
+    const carrefour = [...recipeProducts, ...otherProducts].map(([ean, name, format, category, slug]) => ({
+      ean, name, format, category, price: null, available: null,
+      source: 'https://www.carrefour.fr/p/' + slug
+    }));
+    return carrefour.concat(openProducts.map(([ean, name, format, category]) => ({
+      ean, name, format, category, price: null, available: null,
+      source: 'https://prices.openfoodfacts.org/products/' + ean
+    })));
+  }
+
+  function renderMeals() {
+    const open = new Set([...byId('recipes').querySelectorAll('details[open]')].map(el => el.id));
+    byId('people').value = state.people;
+    const matches = matchingRecipes();
+    const pageCount = Math.max(1, Math.ceil(matches.length / recipePageSize));
+    recipePage = Math.min(recipePage, pageCount - 1);
+    byId('recipe-count').textContent = `${matches.length} sur ${recipes.length} recettes · ${state.selected.length} cochée(s)`;
+    byId('recipe-pages').hidden = pageCount === 1;
+    byId('recipe-page').textContent = `Page ${recipePage + 1} sur ${pageCount}`;
+    byId('recipe-prev').disabled = recipePage === 0;
+    byId('recipe-next').disabled = recipePage >= pageCount - 1;
+    byId('surprise').disabled = matches.length === 0;
+    const visible = matches.slice(recipePage * recipePageSize, (recipePage + 1) * recipePageSize);
+    byId('recipes').innerHTML = visible.map(recipe => {
+      const selected = state.selected.includes(recipe.id);
+      const options = Object.entries(recipe.options || {});
+      const detailsId = 'details-' + recipe.id;
+      const controls = options.map(([original, substitute]) => {
+        const chosen = state.substitutes[recipe.id]?.[original];
+        return `<label class="sub">${ingredients[original].name}
+          <select id="sub-${recipe.id}-${original}" data-recipe="${recipe.id}" data-original="${original}">
+            <option value="${original}">${ingredients[original].name}</option>
+            <option value="${substitute}" ${chosen === substitute ? 'selected' : ''}>${ingredients[substitute].name}</option>
+          </select></label>`;
+      }).join('');
+      const diet = { vegan: 'Végétalien', vegetarian: 'Végétarien' }[currentDiet(recipe)];
+      const labels = [recipe.type, recipe.time + ' min', recipe.rest, diet].filter(Boolean).join(' · ');
+      const items = recipeIngredients(recipe).map(([id, quantity]) => {
+        const ingredient = ingredients[id];
+        return `<li>${escape(ingredient.name)} · ${describeAmount(quantity, ingredient.unit)}</li>`;
+      }).join('');
+      const preparation = recipe.steps.map(step => '<li>' + escape(step) + '</li>').join('');
+      const vegetarianNote = ['mozzarella', 'emmental', 'feta'].some(id => recipeIngredients(recipe).some(([used]) => used === id))
+        ? '<p><small>Pour une version végétarienne, choisis un fromage à présure microbienne.</small></p>' : '';
+      return `<div class="recipe"><label class="check">
+        <input id="recipe-${recipe.id}" type="checkbox" data-meal="${recipe.id}" ${selected ? 'checked' : ''}>
+        ${escape(recipe.name)}</label><small class="recipe-meta">${escape(labels)}</small>
+        <details id="${detailsId}" ${open.has(detailsId) ? 'open' : ''}>
+          <summary id="summary-${recipe.id}">Voir la recette</summary>
+          ${controls ? '<p><small>Ingrédients remplaçables</small></p>' + controls : ''}
+          <h3>Ingrédients pour ${state.people} ${state.people === 1 ? 'personne' : 'personnes'}</h3>
+          <ul>${items}</ul>${vegetarianNote}
+          <h3>Préparation</h3><ol>${preparation}</ol>
+        </details></div>`;
+    }).join('') || '<p class="muted">Aucune recette ne correspond aux filtres.</p>';
+  }
+
+  function renderSuggestion() {
+    const suggestion = byId('suggestion');
+    for (const row of activeRows) {
+      if (row.extra || row.pack <= 1) continue;
+      const remainder = row.count * row.pack - row.quantity;
+      if (remainder <= 0) continue;
+      const match = recipes.find(recipe => !state.selected.includes(recipe.id) && matchesDiet(recipe) &&
+        recipeIngredients(recipe).some(([id, quantity]) => id === row.id && quantity === remainder));
+      if (!match) continue;
+      const leftover = row.unit ? describeAmount(remainder, row.unit) + ' de ' + row.name.toLocaleLowerCase('fr-FR')
+        : number.format(remainder) + ' ' + row.name.toLocaleLowerCase('fr-FR');
+      suggestion.innerHTML = `<h3>Finis le paquet</h3><p>Il te restera ${leftover}. Utilise ce reste dans un deuxième repas.</p>
+        <button id="suggest-meal" type="button" data-add-meal="${match.id}">Ajouter · ${match.name}</button>`;
+      suggestion.hidden = false;
+      return;
+    }
+    suggestion.hidden = true;
+    suggestion.textContent = '';
+  }
+
+  function button(label, action, id, index) {
+    return `<button id="${action}-${index}" class="quiet" type="button" data-action="${action}" data-row="${escape(id)}">${label}</button>`;
+  }
+
+  function renderList(rows) {
+    activeRows = rows.filter(row => !state.owned.includes(row.id));
+    const owned = rows.filter(row => state.owned.includes(row.id));
+    const groups = new Map();
+    shares = [[], []];
+    activeRows.forEach((row, index) => {
+      shares[index % 2].push(row);
+      const group = state.aisles ? row.aisle : '';
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push({ row, index });
+    });
+    byId('items').innerHTML = [...groups].map(([name, entries]) => `<div class="group">
+      ${name ? '<h3>' + escape(name) + '</h3>' : ''}
+      ${entries.map(({ row, index }) => {
+        const bought = state.shopping && state.bought.includes(row.id);
+        const label = `<strong>${escape(row.name)}</strong>`;
+        const quantity = row.ean
+          ? [row.format, row.price === null ? '' : euros.format(row.price) +
+            (row.catalogueDate ? ' relevé le ' + row.catalogueDate : ' au moment de la recherche')].filter(Boolean).join(' · ')
+          : row.extra ? '' : `Besoin de ${describeAmount(row.quantity, row.unit)} · Acheter ${purchase(row)}`;
+        const product = carrefourLink(row);
+        return `<div class="line ${bought ? 'bought' : ''}"><div>
+          ${state.shopping ? `<label class="check"><input id="bought-${index}" type="checkbox" data-bought="${escape(row.id)}" ${bought ? 'checked' : ''}>${label}</label>` : label}
+          ${quantity ? '<small>' + escape(quantity) + '</small>' : ''}
+          <a class="product-link" href="${escape(product.url)}" target="_blank" rel="noopener noreferrer">${escape(product.label)} ↗</a>
+          </div><div class="item-tools">
+          ${state.split ? '<small>Personne ' + (index % 2 + 1) + '</small>' : ''}
+          ${button('J’ai déjà ça', 'own', row.id, index)}
+          ${row.extra ? button('Retirer', 'remove', row.id, index) : ''}
+          </div></div>`;
+      }).join('')}</div>`).join('') || '<p class="muted">Ta liste est vide. Choisis un repas ou ajoute un article.</p>';
+    const ownedPanel = byId('owned');
+    ownedPanel.hidden = !owned.length;
+    ownedPanel.innerHTML = '<div class="divider"><h3>Déjà à la maison</h3>' + owned.map((row, index) => `<div class="line">
+      <span>${escape(row.name)}</span><div class="item-tools">${button('Remettre sur la liste', 'restore', row.id, index)}
+      ${row.extra ? button('Retirer', 'remove-owned', row.id, index) : ''}</div></div>`).join('') + '</div>';
+    const priced = activeRows.filter(row => Number.isFinite(row.price));
+    const estimate = byId('estimate');
+    estimate.hidden = !activeRows.length;
+    const total = priced.reduce((sum, row) => sum + row.count * row.price, 0);
+    estimate.textContent = (priced.length ? 'Budget estimé à ' + euros.format(total) + '. Les prix peuvent varier.' : 'Aucun prix disponible.') +
+      (priced.length !== activeRows.length ? ' Les articles sans prix sont hors estimation.' : '');
+    byId('copy').disabled = !activeRows.length;
+    byId('split-actions').hidden = !state.split || !activeRows.length;
+    byId('copy-one').disabled = !shares[0].length;
+    byId('copy-two').disabled = !shares[1].length;
+  }
+
+  function renderSaved() {
+    byId('saved-lists').innerHTML = saved.map((entry, index) => `<div class="line"><strong>${escape(entry.name)}</strong>
+      <div class="item-tools"><button type="button" data-load="${index}">Ouvrir</button>
+      <button type="button" data-delete="${index}" aria-label="Supprimer ${escape(entry.name)}">Supprimer</button></div></div>`).join('');
+  }
+
+  function render({ restoreFocus = true } = {}) {
+    const focused = document.activeElement?.id;
+    renderMeals();
+    renderList(collectRows());
+    renderSuggestion();
+    byId('manual-copy').hidden = true;
+    for (const id of ['aisles', 'shopping', 'split']) byId(id).checked = state[id];
+    if (restoreFocus && focused) byId(focused)?.focus({ preventScroll: true });
+  }
+
+  function storeLists(next) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      announce('Ce navigateur ne permet pas de sauvegarder les listes.');
+      return false;
+    }
+    saved = next;
+    renderSaved();
+    return true;
+  }
+
+  function copyLines(rows) {
+    return rows.map(row => {
+      const mark = state.shopping && state.bought.includes(row.id) ? '✓ ' : '• ';
+      const quantity = row.extra ? '' : ' — ' + purchase(row);
+      const product = carrefourLink(row);
+      return mark + row.name + quantity + '\n  ' + product.url;
+    }).join('\n');
+  }
+
+  async function copyList(rows) {
+    const text = copyLines(rows);
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      byId('manual-copy').hidden = true;
+      announce('Liste copiée.');
+    } catch {
+      const field = byId('copy-text');
+      byId('manual-copy').hidden = false;
+      field.value = text;
+      field.focus();
+      field.select();
+      announce('Le texte est sélectionné. Copie-le avec ton navigateur.');
+    }
+  }
+
+  byId('recipes').addEventListener('change', ({ target }) => {
+    const { meal, recipe, original } = target.dataset;
+    if (meal) {
+      state.selected = target.checked ? [...state.selected, meal] : state.selected.filter(id => id !== meal);
+    }
+    if (recipe) {
+      state.substitutes[recipe] ??= {};
+      state.substitutes[recipe][original] = target.value;
+    }
+    render();
+  });
+  byId('people').addEventListener('change', ({ target }) => {
+    state.people = Math.min(30, Math.max(1, Math.round(target.valueAsNumber || 2)));
+    render();
+  });
+  for (const id of ['recipe-query', 'recipe-type', 'recipe-diet', 'recipe-time', 'recipe-selected']) {
+    byId(id).addEventListener(id === 'recipe-query' ? 'input' : 'change', () => {
+      recipePage = 0;
+      renderMeals();
+      renderSuggestion();
+    });
+  }
+  byId('recipe-prev').addEventListener('click', () => {
+    recipePage--;
+    renderMeals();
+    byId('recipes').querySelector('input')?.focus();
+  });
+  byId('recipe-next').addEventListener('click', () => {
+    recipePage++;
+    renderMeals();
+    byId('recipes').querySelector('input')?.focus();
+  });
+  byId('generate').addEventListener('click', () => byId('shopping-title').focus());
+  byId('surprise').addEventListener('click', () => {
+    const candidates = matchingRecipes();
+    if (!candidates.length) return;
+    const chosen = [];
+    while (candidates.length && chosen.length < 2) {
+      const [recipe] = candidates.splice(Math.floor(Math.random() * candidates.length), 1);
+      chosen.push(recipe.id);
+    }
+    state.selected = chosen;
+    state.bought = [];
+    byId('recipe-selected').checked = true;
+    recipePage = 0;
+    render();
+  });
+  byId('suggestion').addEventListener('click', ({ target }) => {
+    if (!target.dataset.addMeal) return;
+    const meal = target.dataset.addMeal;
+    state.selected.push(meal);
+    const index = matchingRecipes().findIndex(recipe => recipe.id === meal);
+    if (index >= 0) recipePage = Math.floor(index / recipePageSize);
+    render({ restoreFocus: false });
+    (byId('recipe-' + meal) || byId('recipe-count')).focus();
+    announce('Repas ajouté à la liste.');
+  });
+  byId('extra-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const field = byId('extra');
+    const name = field.value.trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    const comparable = name.toLocaleLowerCase('fr-FR');
+    if (state.extras.some(extra => extra.toLocaleLowerCase('fr-FR') === comparable)) {
+      announce('Cet article est déjà dans la liste.');
+      return;
+    }
+    state.extras.push(name);
+    field.value = '';
+    render();
+    field.focus();
+  });
+  for (const id of ['aisles', 'shopping', 'split']) {
+    byId(id).addEventListener('change', ({ target }) => {
+      state[id] = target.checked;
+      render();
+    });
+  }
+  byId('items').addEventListener('change', ({ target }) => {
+    const id = target.dataset.bought;
+    if (id) {
+      state.bought = target.checked ? [...state.bought, id] : state.bought.filter(item => item !== id);
+      render();
+    }
+  });
+  for (const container of ['items', 'owned']) {
+    byId(container).addEventListener('click', ({ target }) => {
+      const { action, row } = target.dataset;
+      if (!action) return;
+      if (action === 'own') state.owned.push(row);
+      if (action === 'restore' || action.startsWith('remove')) {
+        state.owned = state.owned.filter(item => item !== row);
+      }
+      if (action.startsWith('remove') && row.startsWith('extra:')) {
+        state.extras = state.extras.filter(name => 'extra:' + name.toLocaleLowerCase('fr-FR') !== row);
+      }
+      if (action.startsWith('remove') && row.startsWith('drive:')) {
+        state.driveItems = state.driveItems.filter(product => 'drive:' + product.ean !== row);
+      }
+      state.bought = state.bought.filter(item => item !== row);
+      render({ restoreFocus: false });
+      const moved = [...document.querySelectorAll('[data-row]')].find(el => el.dataset.row === row);
+      (moved || byId('shopping-title')).focus({ preventScroll: true });
+    });
+  }
+  byId('save-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const field = byId('save-name');
+    const name = field.value.trim();
+    if (!name) return;
+    if (saved.some(entry => entry.name.toLocaleLowerCase('fr-FR') === name.toLocaleLowerCase('fr-FR'))) {
+      announce('Ce nom est déjà utilisé. Choisis un autre nom pour cette liste.');
+      return;
+    }
+    if (storeLists([...saved, { name, state: structuredClone(state) }])) {
+      field.value = '';
+      announce('Liste sauvegardée sur cet appareil.');
+    }
+  });
+  byId('saved-lists').addEventListener('click', ({ target }) => {
+    const { load, delete: remove } = target.dataset;
+    if (load !== undefined) {
+      state = structuredClone(saved[Number(load)].state);
+      render();
+      announce('Liste ouverte.');
+    }
+    if (remove !== undefined && storeLists(saved.filter((entry, index) => index !== Number(remove)))) {
+      byId('save-name').focus();
+      announce('Liste sauvegardée supprimée.');
+    }
+  });
+  byId('copy').addEventListener('click', () => copyList(activeRows));
+  byId('copy-one').addEventListener('click', () => copyList(shares[0]));
+  byId('copy-two').addEventListener('click', () => copyList(shares[1]));
+
+  function addDriveProduct(product, status) {
+    if (!product || product.available === false) return;
+    state.driveItems ??= [];
+    if (state.driveItems.some(item => item.ean === product.ean)) {
+      status.textContent = 'Ce produit est déjà dans ta liste.';
+      return;
+    }
+    state.driveItems.push(product);
+    render();
+    status.textContent = product.name + ' ajouté à ta liste.';
+  }
+
+  function readCatalogue(data) {
+    if (data?.store !== 'carrefour-wasquehal' || !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
+        !Array.isArray(data.products) || !data.products.length) {
+      throw new Error('Choisis un catalogue Carrefour Wasquehal daté, au format indiqué dans le mode d’emploi.');
+    }
+    const products = new Map();
+    for (const row of data.products) {
+      const ean = String(row?.ean ?? '');
+      const name = typeof row?.name === 'string' ? row.name.trim() : '';
+      if (!name || !/^\d{8,14}$/.test(ean)) throw new Error('Chaque produit doit avoir un nom et un code-barres valide.');
+      const text = value => typeof value === 'string' ? value.trim() : '';
+      products.set(ean, {
+        ean, name, format: text(row.format), category: text(row.category) || 'Produits du Drive',
+        price: Number.isFinite(row.price) && row.price >= 0 ? row.price : null,
+        available: typeof row.available === 'boolean' ? row.available : null,
+        catalogueDate: data.date
+      });
+    }
+    return [...products.values()];
+  }
+
+  function productRows(products, offline = false) {
+    return products.map((product, index) => {
+      const availability = offline ? '' : product.available === true ? 'Disponible selon le Drive'
+        : product.available === false ? 'Indisponible selon le Drive' : 'Disponibilité à vérifier';
+      const detail = [product.format, product.price === null ? '' : euros.format(product.price), availability]
+        .filter(Boolean).map(escape).join(' · ');
+      const source = product.source ? `<a class="product-link" href="${escape(product.source)}" target="_blank" rel="noopener noreferrer">Fiche source ↗</a>` : '';
+      return `<div class="line"><div><strong>${escape(product.name)}</strong><small>${detail}</small>${source}</div>
+        <button type="button" data-drive-index="${index}" ${!offline && product.available === false ? 'disabled' : ''}>Ajouter</button></div>`;
+    }).join('');
+  }
+
+  function enableLocalSearch() {
+    const input = byId('catalogue-file');
+    const status = byId('local-status');
+    const field = byId('local-query');
+    const results = byId('local-results');
+    const prev = byId('local-prev');
+    const next = byId('local-next');
+    const display = new Intl.NumberFormat('fr-FR');
+    const indexProducts = products => products.map(product => ({
+      ...product, searchable: normalize([product.name, product.category, product.ean].join(' '))
+    }));
+    let catalogue = indexProducts(starterCatalogue());
+    let page = 0;
+    let visible = [];
+
+    function showResults() {
+      const terms = normalize(field.value).trim().split(/\s+/).filter(Boolean);
+      const matches = catalogue.filter(({ searchable }) => terms.every(term => searchable.includes(term)));
+      visible = matches.slice(page * 30, (page + 1) * 30);
+      byId('local-count').textContent = matches.length
+        ? `${display.format(matches.length)} résultat(s) · Page ${page + 1} sur ${Math.ceil(matches.length / 30)}`
+        : 'Aucun produit trouvé.';
+      results.innerHTML = productRows(visible, true);
+      prev.disabled = page === 0;
+      next.disabled = (page + 1) * 30 >= matches.length;
+    }
+
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) return;
+      input.disabled = true;
+      try {
+        const data = JSON.parse(await file.text());
+        catalogue = indexProducts(readCatalogue(data));
+        byId('local-panel').hidden = false;
+        status.textContent = `${display.format(catalogue.length)} références importées · relevé du ${data.date}. Prix et disponibilité à vérifier.`;
+        page = 0;
+        field.value = '';
+        showResults();
+        field.focus();
+      } catch (error) {
+        status.textContent = error instanceof SyntaxError ? 'Ce fichier ne contient pas de JSON lisible.' : error.message;
+      } finally {
+        input.value = '';
+        input.disabled = false;
+      }
+    });
+    field.addEventListener('input', () => { page = 0; showResults(); });
+    prev.addEventListener('click', () => { page--; showResults(); });
+    next.addEventListener('click', () => { page++; showResults(); });
+    results.addEventListener('click', ({ target }) => {
+      const product = visible[target.dataset.driveIndex];
+      if (!product) return;
+      const { searchable, ...item } = product;
+      addDriveProduct({ ...item, available: null }, status);
+    });
+    byId('local-panel').hidden = false;
+    status.textContent = `${display.format(catalogue.length)} références préchargées. Disponibilité et prix à vérifier à Wasquehal.`;
+    showResults();
+  }
+
+  function enableDriveSearch() {
+    const form = byId('live-form');
+    const status = byId('live-status');
+    const next = byId('live-next');
+    const results = byId('live-results');
+    const submit = byId('live-submit');
+    const keyInput = byId('live-key');
+    let products = [];
+    let currentQuery = '';
+    let currentPage = 0;
+    byId('live-offline').hidden = true;
+    byId('live-panel').hidden = false;
+
+    async function runSearch(query, page) {
+      const key = keyInput.value.trim();
+      if (!key) {
+        status.textContent = 'Saisis ta clé Scavio pour interroger ce Drive.';
+        keyInput.focus();
+        return;
+      }
+      submit.disabled = true;
+      next.disabled = true;
+      status.textContent = 'Recherche en cours…';
+      try {
+        const response = await fetch('/api/catalogue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key, query, page })
+        });
+        const content = await response.json();
+        if (!response.ok) {
+          status.textContent = content.error || 'Le catalogue est indisponible.';
+          return;
+        }
+        products = content.products;
+        currentQuery = query;
+        currentPage = page;
+        results.innerHTML = productRows(products);
+        status.textContent = products.length ? 'Carrefour Drive Wasquehal · Page ' + page : 'Aucun produit trouvé sur cette page.';
+        next.hidden = page >= content.totalPages;
+      } catch {
+        status.textContent = 'La recherche est momentanément indisponible.';
+      } finally {
+        submit.disabled = false;
+        next.disabled = false;
+      }
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const query = byId('live-query').value.trim();
+      if (query) runSearch(query, 1);
+    });
+    next.addEventListener('click', () => runSearch(currentQuery, currentPage + 1));
+    results.addEventListener('click', ({ target }) => addDriveProduct(products[target.dataset.driveIndex], status));
+  }
+
+  if (typeof location !== 'undefined' && location.origin === 'http://127.0.0.1:8765') enableDriveSearch();
+  enableLocalSearch();
+  render();
+  renderSaved();
+</script>
+</body>
+</html>
